@@ -1,6 +1,6 @@
 import 'dart:developer';
 import 'package:app/src/core/url.dart';
-import 'package:app/src/data/services/token/token_services.dart';
+import 'package:app/src/data/services/storage_services/storage_services.dart';
 import 'package:dio/dio.dart';
 
 class DioClient {
@@ -11,7 +11,7 @@ class DioClient {
             onRequest: (options, handler) async {
               final token = await StorageService.getAccessToken();
 
-              if (token == null) {
+              if (token != null) {
                 options.headers['Authorization'] = 'Bearer $token';
               }
               options.headers['Content-Type'] = 'application/json';
@@ -21,7 +21,8 @@ class DioClient {
             },
 
             onError: (DioException error, handler) async {
-              log("❌ API Error Status: ${error.response?.statusCode}");
+              log("❌ API Error Status : ${error.response?.statusCode}");
+              log("❌ API Error Message : ${error.response?.data}");
 
               if (error.response?.statusCode == 403) {
                 log("🔴 Token expired — Attempting refresh...");
@@ -29,6 +30,7 @@ class DioClient {
                 final refreshed = await _handleTokenRefresh();
 
                 if (refreshed) {
+                  // 🔁 Retry last failed request
                   final RequestOptions requestOptions = error.requestOptions;
                   final response = await dio.fetch(requestOptions);
 
@@ -50,6 +52,7 @@ class DioClient {
           ),
         );
 
+  /// 🔄 Token Refresh Logic
   static Future<bool> _handleTokenRefresh() async {
     try {
       final refreshToken = await StorageService.getRefreshToken();

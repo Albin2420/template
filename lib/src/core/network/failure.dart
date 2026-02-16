@@ -1,18 +1,13 @@
-import 'package:app/src/core/network/error_handler.dart';
-
 class Failure implements Exception {
   const Failure({required this.message, this.code});
+
   final String message;
   final int? code;
 
-  Failure copyWith({String? message}) =>
-      Failure(message: message ?? this.message);
+  Failure copyWith({String? message, int? code}) {
+    return Failure(message: message ?? this.message, code: code ?? this.code);
+  }
 
   @override
   String toString() => 'Failure(message: $message, code: $code)';
-}
-
-class DefaultFailure extends Failure {
-  DefaultFailure()
-    : super(code: ResponseCode.DEFAULT, message: ResponseMessage.DEFAULT);
 }
