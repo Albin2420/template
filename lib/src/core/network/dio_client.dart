@@ -1,4 +1,5 @@
 import 'dart:developer';
+import 'package:app/src/core/url.dart';
 import 'package:app/src/data/services/storage_services/storage_services.dart';
 import 'package:dio/dio.dart';
 
@@ -26,19 +27,19 @@ class DioClient {
               if (error.response?.statusCode == 403) {
                 log("🔴 Token expired — Attempting refresh...");
 
-                // final refreshed = await _handleTokenRefresh();
+                final refreshed = await _handleTokenRefresh();
 
-                // if (refreshed) {
-                //   // 🔁 Retry last failed request
-                //   final RequestOptions requestOptions = error.requestOptions;
-                //   final response = await dio.fetch(requestOptions);
+                if (refreshed) {
+                  // 🔁 Retry last failed request
+                  final RequestOptions requestOptions = error.requestOptions;
+                  final response = await dio.fetch(requestOptions);
 
-                //   return handler.resolve(response);
-                // } else {
-                //   log("🚪 Refresh failed → Logout user");
+                  return handler.resolve(response);
+                } else {
+                  log("🚪 Refresh failed → Logout user");
 
-                //   return handler.next(error);
-                // }
+                  return handler.next(error);
+                }
               }
 
               return handler.next(error);
@@ -51,39 +52,39 @@ class DioClient {
           ),
         );
 
-  // /// 🔄 Token Refresh Logic
-  // static Future<bool> _handleTokenRefresh() async {
-  //   try {
-  //     final refreshToken = await StorageService.getRefreshToken();
+  /// 🔄 Token Refresh Logic
+  static Future<bool> _handleTokenRefresh() async {
+    try {
+      final refreshToken = await StorageService.getRefreshToken();
 
-  //     if (refreshToken == null) {
-  //       log("⚠ No refresh token available");
-  //       return false;
-  //     }
+      if (refreshToken == null) {
+        log("⚠ No refresh token available");
+        return false;
+      }
 
-  //     log("🔄 Calling Refresh Token API...");
+      log("🔄 Calling Refresh Token API...");
 
-  //     final response = await dio.post(
-  //       "${Url.baseUrl}/${Url.refreshToken}",
-  //       data: {"refresh": refreshToken},
-  //     );
+      final response = await dio.post(
+        "${Url.baseUrl}/${Url.refresh}",
+        data: {"refresh": refreshToken},
+      );
 
-  //     if (response.statusCode == 200) {
-  //       final newAccess = response.data["access"] ?? "";
+      if (response.statusCode == 200) {
+        final newAccess = response.data["access"] ?? "";
 
-  //       if (newAccess.isNotEmpty) {
-  //         await StorageService.saveTokens(accessToken: newAccess);
-  //         log("✔ Token Refresh Success");
-  //         return true;
-  //       }
-  //     } else {
-  //       log("❌ Refresh API failed");
-  //       return false;
-  //     }
-  //     return false;
-  //   } catch (e) {
-  //     log("💥 Refresh Token Exception: $e");
-  //     return false;
-  //   }
-  // }
+        if (newAccess.isNotEmpty) {
+          await StorageService.saveTokens(accessToken: newAccess);
+          log("✔ Token Refresh Success");
+          return true;
+        }
+      } else {
+        log("❌ Refresh API failed");
+        return false;
+      }
+      return false;
+    } catch (e) {
+      log("💥 Refresh Token Exception: $e");
+      return false;
+    }
+  }
 }
